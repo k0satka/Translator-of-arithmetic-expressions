@@ -4,8 +4,18 @@
 #include <stdexcept>
 #include <cmath>
 #include <variant>
+#include <numbers>
+#include <limits>
 
 namespace {
+    //для констант отдельная таблица
+    const std::unordered_map<std::string, double> constants = {
+        {"PI", std::numbers::pi},
+        {"E", std::numbers::e},
+        {"PHI", std::numbers::phi},
+        {"EPS", std::numeric_limits<double>::epsilon()}
+    };
+
     double resolveValue(const std::variant<double, Token>& value, const std::unordered_map<std::string, double>& variables) {
 
         //double
@@ -15,9 +25,14 @@ namespace {
         else if (std::holds_alternative<Token>(value)) {
             const Token& identifier = std::get<Token>(value);
 
+            //поиск среди пользовательских переменных
             auto it = variables.find(identifier.lex);
             if (it != variables.end()) return it->second;
-            else throw EvaluatorError("unknown variable", identifier.pos);
+            //среди констант
+            auto itc = constants.find(identifier.lex);
+            if (itc != constants.end()) return itc->second;
+
+            throw EvaluatorError("unknown variable", identifier.pos);
         }
         else throw EvaluatorError("unknown variant", std::string::npos);
     }
@@ -77,7 +92,12 @@ double Evaluator::evaluate(const std::vector<Token>& tokens, std::unordered_map<
                         auto left = stack.top();
                         stack.pop();
                         if (std::holds_alternative<Token>(left) && std::get<Token>(left).type == Type::IDENTIFIER) {
-                            variables[std::get<Token>(left).lex] = right;
+                            const Token& leftToken = std::get<Token>(left);
+                            //имена констант нельзя повторять:
+                            auto it = constants.find(leftToken.lex);
+                            if (it != constants.end()) throw EvaluatorError("cannot assign to constant", tokens[i].pos);
+
+                            variables[leftToken.lex] = right;
                         }
                         else throw EvaluatorError("invalid assignment target", tokens[i].pos);
 

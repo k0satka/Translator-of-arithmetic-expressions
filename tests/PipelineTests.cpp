@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 #include "Translator.hpp"
+#include <numbers>
+#include <limits>
 
 struct ExpressionCase {
     std::string expression;
@@ -160,4 +162,35 @@ TEST(AssignTest, Assign9) {
     translator.translate("x=42");
     EXPECT_THROW(translator.translate("x = 1/0"), EvaluatorError);
     EXPECT_DOUBLE_EQ(translator.translate("x"), 42.0);
+}
+
+TEST(ConstantsTest, Const1) {
+    Translator translator;
+
+    EXPECT_NEAR(translator.translate("PI"), std::numbers::pi, 1e-12);
+}
+
+TEST(ConstantsTest, Const2) {
+    Translator translator;
+
+    EXPECT_NEAR(translator.translate("2*PI"), 2*std::numbers::pi, 1e-12);
+}
+
+TEST(ConstantsTest, Const3) {
+    Translator translator;
+
+    EXPECT_NEAR(translator.translate("E^2"), std::numbers::e * std::numbers::e, 1e-12);
+}
+
+TEST(ConstantsTest, Const4) {
+    Translator translator;
+
+    translator.translate("r=2");
+    EXPECT_NEAR(translator.translate("PI*r^2"), 4*std::numbers::pi, 1e-12);
+}
+
+TEST(ConstantsTest, Const5) {
+    Translator translator;
+
+    EXPECT_THROW(translator.translate("E=1"), EvaluatorError);
 }
