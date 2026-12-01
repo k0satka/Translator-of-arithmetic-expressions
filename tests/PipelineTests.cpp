@@ -11,7 +11,8 @@ class PipelineTests : public ::testing::TestWithParam<ExpressionCase> {};
 TEST_P(PipelineTests, CorrectResult) { //дописать с новым транслятором
     const ExpressionCase& testCase = GetParam();
 
-    EXPECT_DOUBLE_EQ(Translator::translate(testCase.expression), testCase.expected);
+    Translator translator;
+    EXPECT_DOUBLE_EQ(translator.translate(testCase.expression), testCase.expected);
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -60,7 +61,8 @@ INSTANTIATE_TEST_SUITE_P(
 class InvalidExpressionTest : public testing::TestWithParam<std::string> {};
 
 TEST_P(InvalidExpressionTest, ThrowsException) {
-    EXPECT_THROW(Translator::translate(GetParam()), std::runtime_error);
+    Translator translator;
+    EXPECT_THROW(translator.translate(GetParam()), std::runtime_error);
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -95,3 +97,67 @@ INSTANTIATE_TEST_SUITE_P(
         "5/(3-3)"
     )
 );
+
+//assign tests
+TEST(AssignTest, Assign1) {
+    Translator translator;
+
+    translator.translate("x=5");
+    EXPECT_DOUBLE_EQ(translator.translate("x"), 5.0);
+}
+
+TEST(AssignTest, Assign2) {
+    Translator translator;
+
+    translator.translate("x=5");
+    EXPECT_DOUBLE_EQ(translator.translate("x+3"), 8.0);
+}
+
+TEST(AssignTest, Assign3) {
+    Translator translator;
+
+    translator.translate("x=42");
+    translator.translate("x=x+1");
+    EXPECT_DOUBLE_EQ(translator.translate("x"), 43.0);
+}
+
+TEST(AssignTest, Assign4) {
+    Translator translator;
+
+    translator.translate("x=y=42");
+    EXPECT_DOUBLE_EQ(translator.translate("x+y"), 84.0);
+}
+
+TEST(AssignTest, Assign5) {
+    Translator translator;
+
+    translator.translate("x=-2");
+    EXPECT_DOUBLE_EQ(translator.translate("x^2"), 4.0);
+}
+
+TEST(AssignTest, Assign6) {
+    Translator translator;
+
+    translator.translate("xyz_=42");
+    EXPECT_DOUBLE_EQ(translator.translate("xyz_*2"), 84.0);
+}
+
+TEST(AssignTest, Assign7) {
+    Translator translator;
+
+    EXPECT_THROW(translator.translate("xyz_+42"), EvaluatorError);
+}
+
+TEST(AssignTest, Assign8) {
+    Translator translator;
+
+    EXPECT_THROW(translator.translate("3+42 = 1"), EvaluatorError);
+}
+
+TEST(AssignTest, Assign9) {
+    Translator translator;
+
+    translator.translate("x=42");
+    EXPECT_THROW(translator.translate("x = 1/0"), EvaluatorError);
+    EXPECT_DOUBLE_EQ(translator.translate("x"), 42.0);
+}

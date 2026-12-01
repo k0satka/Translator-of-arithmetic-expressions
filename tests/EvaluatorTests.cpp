@@ -1,12 +1,14 @@
 #include <gtest/gtest.h>
 #include "Evaluator.hpp"
+#include <string>
 
 TEST(EvaluatorTests, OneToken) {
     std::vector<Token> tokens = {
         {Type::INT, "42"},
     };
+    std::unordered_map<std::string, double> vars;
 
-    double res = Evaluator::evaluate(tokens);
+    double res = Evaluator::evaluate(tokens, vars);
 
     EXPECT_DOUBLE_EQ(res, 42.0);
 }
@@ -17,8 +19,9 @@ TEST(EvaluatorTests, Plus) {
         {Type::INT, "2"},
         {Type::PLUS, "+"},
     };
+    std::unordered_map<std::string, double> vars;
 
-    double res = Evaluator::evaluate(tokens);
+    double res = Evaluator::evaluate(tokens, vars);
 
     EXPECT_DOUBLE_EQ(res, 6.0);
 }
@@ -29,8 +32,9 @@ TEST(EvaluatorTests, Minus) {
         {Type::INT, "2"},
         {Type::MINUS, "-"},
     };
+    std::unordered_map<std::string, double> vars;
 
-    double res = Evaluator::evaluate(tokens);
+    double res = Evaluator::evaluate(tokens, vars);
 
     EXPECT_DOUBLE_EQ(res, 2.0);
 }
@@ -41,8 +45,9 @@ TEST(EvaluatorTests, Multipy) {
         {Type::INT, "2"},
         {Type::MULTIPLY, "*"},
     };
+    std::unordered_map<std::string, double> vars;
 
-    double res = Evaluator::evaluate(tokens);
+    double res = Evaluator::evaluate(tokens, vars);
 
     EXPECT_DOUBLE_EQ(res, 8.0);
 }
@@ -53,8 +58,9 @@ TEST(EvaluatorTests, Divide) {
         {Type::INT, "2"},
         {Type::DIVIDE, "/"},
     };
+    std::unordered_map<std::string, double> vars;
 
-    double res = Evaluator::evaluate(tokens);
+    double res = Evaluator::evaluate(tokens, vars);
 
     EXPECT_DOUBLE_EQ(res, 2.0);
 }
@@ -67,8 +73,9 @@ TEST(EvaluatorTests, Priority) {
         {Type::MULTIPLY, "*"},
         {Type::PLUS, "+"},
     };
+    std::unordered_map<std::string, double> vars;
 
-    double res = Evaluator::evaluate(tokens);
+    double res = Evaluator::evaluate(tokens, vars);
 
     EXPECT_DOUBLE_EQ(res, 10.0);
 }
@@ -81,8 +88,9 @@ TEST(EvaluatorTests, Priority2) {
         {Type::INT, "2"},
         {Type::DIVIDE, "/"},
     };
+    std::unordered_map<std::string, double> vars;
 
-    double res = Evaluator::evaluate(tokens);
+    double res = Evaluator::evaluate(tokens, vars);
 
     EXPECT_DOUBLE_EQ(res, 2.5);
 }
@@ -93,8 +101,9 @@ TEST(EvaluatorTests, Negative) {
         {Type::INT, "4"},
         {Type::MINUS, "-"},
     };
+    std::unordered_map<std::string, double> vars;
 
-    double res = Evaluator::evaluate(tokens);
+    double res = Evaluator::evaluate(tokens, vars);
 
     EXPECT_DOUBLE_EQ(res, -4.0);
 }
@@ -105,8 +114,9 @@ TEST(EvaluatorTests, DoubleOperands) {
         {Type::DOUBLE, "1.5"},
         {Type::PLUS, "+"},
     };
+    std::unordered_map<std::string, double> vars;
 
-    double res = Evaluator::evaluate(tokens);
+    double res = Evaluator::evaluate(tokens, vars);
 
     EXPECT_DOUBLE_EQ(res, 4.0);
 }
@@ -117,8 +127,9 @@ TEST(EvaluatorTests, FractionalDivision) {
         {Type::INT, "2"},
         {Type::DIVIDE, "/"},
     };
+    std::unordered_map<std::string, double> vars;
 
-    double res = Evaluator::evaluate(tokens);
+    double res = Evaluator::evaluate(tokens, vars);
 
     EXPECT_DOUBLE_EQ(res, 2.5);
 }
@@ -129,8 +140,9 @@ TEST(EvaluatorTests, SmallDivisor) {
         {Type::DOUBLE, "1e-16"},
         {Type::DIVIDE, "/"},
     };
+    std::unordered_map<std::string, double> vars;
 
-    double res = Evaluator::evaluate(tokens);
+    double res = Evaluator::evaluate(tokens, vars);
 
     EXPECT_DOUBLE_EQ(res, 1e16);
 }
@@ -141,8 +153,9 @@ TEST(EvaluatorTests, DivisionByZero) {
         {Type::INT, "0"},
         {Type::DIVIDE, "/"},
     };
+    std::unordered_map<std::string, double> vars;
 
-    EXPECT_THROW(Evaluator::evaluate(tokens), std::runtime_error);
+    EXPECT_THROW(Evaluator::evaluate(tokens, vars), std::runtime_error);
 }
 
 TEST(EvaluatorTests, OneOperand) {
@@ -150,8 +163,9 @@ TEST(EvaluatorTests, OneOperand) {
         {Type::INT, "4"},
         {Type::PLUS, "+"},
     };
+    std::unordered_map<std::string, double> vars;
 
-    EXPECT_THROW(Evaluator::evaluate(tokens), std::runtime_error);
+    EXPECT_THROW(Evaluator::evaluate(tokens, vars), std::runtime_error);
 }
 
 TEST(EvaluatorTests, WithoutOperator) {
@@ -159,22 +173,25 @@ TEST(EvaluatorTests, WithoutOperator) {
         {Type::INT, "4"},
         {Type::INT, "2"},
     };
+    std::unordered_map<std::string, double> vars;
 
-    EXPECT_THROW(Evaluator::evaluate(tokens), std::runtime_error);
+    EXPECT_THROW(Evaluator::evaluate(tokens, vars), std::runtime_error);
 }
 
 TEST(EvaluatorTests, InvalidToken) {
     std::vector<Token> tokens = {
         {Type::LEFTBRACKET, "("},
     };
+    std::unordered_map<std::string, double> vars;
 
-    EXPECT_THROW(Evaluator::evaluate(tokens), std::runtime_error);
+    EXPECT_THROW(Evaluator::evaluate(tokens, vars), std::runtime_error);
 }
 
 TEST(EvaluatorTests, EmptyInput) {
     std::vector<Token> tokens = { };
+    std::unordered_map<std::string, double> vars;
 
-    EXPECT_THROW(Evaluator::evaluate(tokens), std::runtime_error);
+    EXPECT_THROW(Evaluator::evaluate(tokens, vars), std::runtime_error);
 }
 
 TEST(EvaluatorTests, ErrorPosTest1) {
@@ -183,9 +200,10 @@ TEST(EvaluatorTests, ErrorPosTest1) {
         {Type::INT, "0", 2},
         {Type::DIVIDE, "/", 1},
     };
+    std::unordered_map<std::string, double> vars;
 
     try {
-        Evaluator::evaluate(tokens);
+        Evaluator::evaluate(tokens, vars);
     } catch (const EvaluatorError& e) {
         EXPECT_EQ(e.position(), 1);
     }
@@ -199,9 +217,10 @@ TEST(EvaluatorTests, ErrorPosTest2) {
         {Type::MINUS, "-", 4},
         {Type::DIVIDE, "/", 1},
     };
+    std::unordered_map<std::string, double> vars;
 
     try {
-        Evaluator::evaluate(tokens);
+        Evaluator::evaluate(tokens, vars);
     } catch (const EvaluatorError& e) {
         EXPECT_EQ(e.position(), 1);
     }

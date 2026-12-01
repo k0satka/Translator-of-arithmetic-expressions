@@ -7,16 +7,24 @@
 
 namespace {
     double resolveValue(const std::variant<double, Token>& value, const std::unordered_map<std::string, double>& variables) {
-        return 0.0;
-        /*Если внутри Value хранится double, вернуть его.
-        Если хранится Token, найти token.lex в таблице переменных.
-        Если переменная существует, вернуть её значение.
-        Если переменная неизвестна, выбросить EvaluatorError с token.pos.*/
+
+        //double
+        if (std::holds_alternative<double>(value)) return std::get<double>(value);
+
+        //indefier
+        else if (std::holds_alternative<Token>(value)) {
+            const Token& identifier = std::get<Token>(value);
+
+            auto it = variables.find(identifier.lex);
+            if (it != variables.end()) return it->second;
+            else throw EvaluatorError("unknown variable", identifier.pos);
+        }
+        else throw EvaluatorError("unknown variant", std::string::npos);
     }
 }
 
 double Evaluator::evaluate(const std::vector<Token>& tokens, std::unordered_map<std::string, double>& variables) {
-    //стек хранит либо число, либо токен если это identifier. Хранит не только имя identifier, чтобы сохранить позицию для ошибок.
+    //стек хранит либо число, либо токен если это identifier. Хранит целый токен, а не только имя identifier, чтобы сохранить позицию для ошибок.
     std::stack<std::variant<double, Token>> stack;
 
     size_t sz = tokens.size();
@@ -34,13 +42,17 @@ double Evaluator::evaluate(const std::vector<Token>& tokens, std::unordered_map<
                 break;
             }
 
+            case TokenClass::IDENTIFIER:
+                stack.push(tokens[i]);
+                break;
+
             case TokenClass::OPERATOR: {
                 OperatorInfo OpInf = getOperatorInfo(tokens[i].type);
 
                 if (OpInf.arity == 1) {
                     if (stack.size() < 1) throw EvaluatorError("not enough operands", tokens[i].pos); //в стеке не хватает операднов
 
-                    double a = stack.top();
+                    double a = resolveValue(stack.top(), variables);
                     stack.pop();
 
                     switch (tokens[i].type) {
@@ -57,9 +69,25 @@ double Evaluator::evaluate(const std::vector<Token>& tokens, std::unordered_map<
                 else if (OpInf.arity == 2) {
                     if (stack.size() < 2) throw EvaluatorError("not enough operands", tokens[i].pos); //в стеке не хватает операднов
 
-                    double right = stack.top();
+                    //обработка присваивания
+                    if (tokens[i].type == Type::ASSIGN) {
+                        double right = resolveValue(stack.top(), variables);
+                        stack.pop();
+
+                        auto left = stack.top();
+                        stack.pop();
+                        if (std::holds_alternative<Token>(left) && std::get<Token>(left).type == Type::IDENTIFIER) {
+                            variables[std::get<Token>(left).lex] = right;
+                        }
+                        else throw EvaluatorError("invalid assignment target", tokens[i].pos);
+
+                        stack.push(right);
+                        break;
+                    }
+
+                    double right = resolveValue(stack.top(), variables);
                     stack.pop();
-                    double left = stack.top();
+                    double left = resolveValue(stack.top(), variables);
                     stack.pop();
                     
                     switch (tokens[i].type) {
@@ -90,5 +118,5 @@ double Evaluator::evaluate(const std::vector<Token>& tokens, std::unordered_map<
     }
 
     if (stack.size() != 1) throw EvaluatorError("invalid postfix expression", std::string::npos);
-    return stack.top();
+    return resolveValue(stack.top(), variables);
 }

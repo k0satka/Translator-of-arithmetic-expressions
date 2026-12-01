@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <unordered_map>
 #include "Token.hpp"
 #include "LexicalAnalyzer.hpp"
 #include "SyntaxAnalyzer.hpp"
