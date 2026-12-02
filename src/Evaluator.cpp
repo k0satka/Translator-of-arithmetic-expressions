@@ -61,6 +61,25 @@ double Evaluator::evaluate(const std::vector<Token>& tokens, std::unordered_map<
                 stack.push(tokens[i]);
                 break;
 
+            case TokenClass::FUNCTION: {
+                FuncCalculator fcal(tokens[i].lex); //в конструкторе проверяет есть ли такая функция и устанавливает флаг, тип, кол-во аргументов.
+
+                if (fcal.InvalidFuncName) throw EvaluatorError("invalid function name", tokens[i].pos);
+
+                if (stack.size() < fcal.argsCnt) throw EvaluatorError("not enough arguments", tokens[i].pos); //в стеке не хватает аргументов
+
+                std::vector<double> args(fcal.argsCnt, 0);
+                for (size_t i = fcal.argsCnt; i > 0; i--) {
+                    args[i-1] = resolveValue(stack.top(), variables);
+                    stack.pop();
+                }
+
+                try { stack.push(fcal.calculate(args)); }
+                catch (...) { throw EvaluatorError("error in calculating the function", tokens[i].pos); }
+
+                break;
+            }
+
             case TokenClass::OPERATOR: {
                 OperatorInfo OpInf = getOperatorInfo(tokens[i].type);
 

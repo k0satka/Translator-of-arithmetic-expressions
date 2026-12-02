@@ -21,6 +21,7 @@ constexpr Cell table[static_cast<size_t>(State::size)][static_cast<size_t>(Token
         {State::EXP_OPERATOR, Action::NONE}, //number
         {State::EXP_OPERAND, Action::SEND_ERROR}, //operator
         {State::EXP_OPERATOR, Action::NONE}, //identifier
+        {State::EXP_OPERATOR, Action::SEND_ERROR}, //function
         {State::EXP_OPERAND, Action::PUSH}, //leftbracket
         {State::EXP_OPERAND, Action::SEND_ERROR}, //rightbracket
         {State::EXP_OPERAND, Action::SEND_ERROR}, //end
@@ -29,6 +30,7 @@ constexpr Cell table[static_cast<size_t>(State::size)][static_cast<size_t>(Token
         {State::EXP_OPERATOR, Action::SEND_ERROR}, //number
         {State::EXP_OPERAND, Action::NONE}, //operator
         {State::EXP_OPERATOR, Action::SEND_ERROR}, //identifier
+        {State::EXP_OPERATOR, Action::SEND_ERROR}, //function
         {State::EXP_OPERATOR, Action::SEND_ERROR}, //leftbracket
         {State::EXP_OPERATOR, Action::POP}, //rightbracket
         {State::EXP_OPERATOR, Action::CHECK_STACK}, //end
@@ -51,6 +53,14 @@ void SyntaxAnalyzer::analyze(const std::vector<Token>& tokens) {
         if (i < len && state == State::EXP_OPERAND && (tokens[i].type == Type::PLUS || tokens[i].type == Type::MINUS)) {
             ++i;
             continue;
+        }
+
+        //исключение из правил для функций. паттерн: name(
+        if (i + 1 < len && state == State::EXP_OPERAND && tokens[i].type == Type::IDENTIFIER && tokens[i + 1].type == Type::LEFTBRACKET) {
+            stack.push(tokens[i+1]); //кладём скобку в стек
+            i += 2;
+            continue;
+            // TODO: обработать имя функции
         }
 
         Cell toDo = table[static_cast<size_t>(state)][static_cast<size_t>(tClass)];

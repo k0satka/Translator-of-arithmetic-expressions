@@ -1,4 +1,7 @@
 #include "TokenType.hpp"
+#include <unordered_map>
+#include <cmath>
+#include <functional>
 
 namespace {
     //таблица с информацией
@@ -11,6 +14,19 @@ namespace {
         /*UNARY_PLUS*/ {3, 1, Associativity::RIGHT},
         /*UNARY_MINUS*/ {3, 1, Associativity::RIGHT},
         /*ASSIGN*/ {0, 2, Associativity::RIGHT},
+    };
+
+    struct FuncInfo {
+        size_t argsCnt;
+        std::function<double(const std::vector<double>&)> operation;
+    };
+
+    std::unordered_map<std::string, FuncInfo> FunctionInfo = {
+        {"sin", {1, [](const std::vector<double>& args) { return std::sin(args[0]); }}},
+        {"cos", {1, [](const std::vector<double>& args) { return std::cos(args[0]); }}},
+        {"sqrt", {1, [](const std::vector<double>& args) { return std::sqrt(args[0]); }}},
+        {"exp", {1, [](const std::vector<double>& args) { return std::exp(args[0]); }}},
+        {"log", {1, [](const std::vector<double>& args) { return std::log(args[0]); }}}
     };
 }
 
@@ -30,6 +46,8 @@ TokenClass classify(Type t) {
 
         case Type::IDENTIFIER: return TokenClass::IDENTIFIER;
 
+        case Type::FUNCTION: return TokenClass::FUNCTION;
+
         case Type::LEFTBRACKET: return TokenClass::LEFTBRACKET;
         case Type::RIGHTBRACKET: return TokenClass::RIGHTBRACKET;
 
@@ -46,4 +64,22 @@ OperatorInfo getOperatorInfo(Type type) {
     if (static_cast<size_t>(type) >= OpCount) throw std::invalid_argument("unknown type");
     
     return table[static_cast<size_t>(type)];
+}
+
+//функции и вычисление
+FuncCalculator::FuncCalculator(const std::string& lex_) {
+    auto it = FunctionInfo.find(lex_);
+    if (it == FunctionInfo.end()) { FuncCalculator::InvalidFuncName = true; return; }
+
+    FuncCalculator::argsCnt = (it->second).argsCnt;
+    FuncCalculator::lex = lex_;
+    FuncCalculator::InvalidFuncName = false;
+}
+
+double FuncCalculator::calculate(const std::vector<double>& args) {
+    if (FuncCalculator::InvalidFuncName) throw std::runtime_error("invalid function name");
+
+    auto it = FunctionInfo.find(FuncCalculator::lex);
+    if (it != FunctionInfo.end()) return (it->second).operation(args);
+    throw std::runtime_error("invalid function name");
 }

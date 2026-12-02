@@ -30,8 +30,23 @@ std::vector<Token> PostfixConverter::convert(const std::vector<Token>& tokens) {
 
         switch (tClass) {
         case TokenClass::NUMBER: res.push_back(tokens[i]); expOperand = false; break;
-        case TokenClass::IDENTIFIER: res.push_back(tokens[i]); expOperand = false; break;
+
+        case TokenClass::IDENTIFIER: {
+            if (i < sz - 1 && classify(tokens[i+1].type) == TokenClass::LEFTBRACKET) {
+                Token fu = tokens[i];
+                fu.type = Type::FUNCTION;
+                stack.push(fu);
+                expOperand = true;
+            }
+            else {
+                res.push_back(tokens[i]); 
+                expOperand = false;
+            }
+            break;
+        }
+
         case TokenClass::LEFTBRACKET: stack.push(tokens[i]); expOperand = true; break;
+        
         case TokenClass::RIGHTBRACKET: 
             while (true) {
                 if (stack.empty()) throw PostfixError("unexpected closing parenthesis", tokens[i].pos);
@@ -40,13 +55,17 @@ std::vector<Token> PostfixConverter::convert(const std::vector<Token>& tokens) {
                 stack.pop();
             }
             stack.pop();
+            if (!stack.empty() && stack.top().type == Type::FUNCTION) { //переносим функцию
+                res.push_back(stack.top());
+                stack.pop();
+            }
             expOperand = false;
             break;
 
         case TokenClass::OPERATOR: {
             Token op = tokens[i];
 
-            //унарные плюс и минус относятся к операнду, поэтому перехватываем их тут
+            //унарные плюс и минус относятся к операнду, перехватываем их тут с помощью флага
             if (expOperand) {
                 if (op.type == Type::PLUS) { op.type = Type::UNARY_PLUS; stack.push(op); }
                 else if (op.type == Type::MINUS) { op.type = Type::UNARY_MINUS; stack.push(op); }

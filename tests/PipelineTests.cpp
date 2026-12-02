@@ -56,7 +56,13 @@ INSTANTIATE_TEST_SUITE_P(
         ExpressionCase{"(-2)^2", 4.0},
         ExpressionCase{"2^-3", 0.125},
         ExpressionCase{"2^-3^2", 0.001953125},
-        ExpressionCase{"4*-(-2)", 8}
+        ExpressionCase{"4*-(-2)", 8},
+        ExpressionCase{"sin(0)", 0},
+        ExpressionCase{"cos(0)", 1},
+        ExpressionCase{"sqrt(16)", 4},
+        ExpressionCase{"exp(0)", 1},
+        ExpressionCase{"log(E)", 1},
+        ExpressionCase{"sin(PI/2)", 1}
     )
 );
 
@@ -193,4 +199,10 @@ TEST(ConstantsTest, Const5) {
     Translator translator;
 
     EXPECT_THROW(translator.translate("E=1"), EvaluatorError);
+}
+
+TEST(FunctionTest, FuncErrorTest2) {
+    Translator translator;
+
+    EXPECT_THROW(translator.translate("abcd(1)"), EvaluatorError);
 }
