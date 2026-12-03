@@ -30,9 +30,8 @@ namespace {
         {"exp", {1, 1, [](const std::vector<double>& args) { return std::exp(args[0]); }}},
         {"log", {1, 1, [](const std::vector<double>& args) { return std::log(args[0]); }}},
         {"atan2", {2, 2, [](const std::vector<double>& args) { return std::atan2(args[0], args[1]); }}},
-        {"max", {1, std::nullopt, [](const std::vector<double>& args) {
-            return *std::max_element(args.begin(), args.end());
-        }}}
+        {"max", {1, std::nullopt, [](const std::vector<double>& args) { return *std::max_element(args.begin(), args.end()); }}},
+        {"min", {1, std::nullopt, [](const std::vector<double>& args) { return *std::min_element(args.begin(), args.end()); }}}
     };
 }
 

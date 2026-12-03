@@ -76,8 +76,7 @@ void SyntaxAnalyzer::analyze(const std::vector<Token>& tokens) {
             case Action::PUSH: stack.push({tokens[i], false}); break;
             case Action::POP: if (stack.empty()) throw SyntaxError("unexpected closing parenthesis", tokens[i].pos); else stack.pop(); break;
             case Action::SEPARATE_ARGUMENT:
-                if (stack.empty() || !stack.top().functionCall)
-                    throw SyntaxError("unexpected comma", tokens[i].pos);
+                if (stack.empty() || !stack.top().functionCall) throw SyntaxError("unexpected comma", tokens[i].pos);
                 break;
             case Action::CHECK_STACK: if (!stack.empty()) throw SyntaxError("unclosed opening parenthesis", stack.top().token.pos); break;
             case Action::SEND_ERROR: 
