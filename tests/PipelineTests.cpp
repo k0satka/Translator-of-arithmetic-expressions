@@ -206,3 +206,28 @@ TEST(FunctionTest, FuncErrorTest2) {
 
     EXPECT_THROW(translator.translate("abcd(1)"), EvaluatorError);
 }
+
+TEST(FunctionTest, FixedArgumentCount) {
+    Translator translator;
+
+    EXPECT_NEAR(translator.translate("atan2(1,0)"), std::numbers::pi / 2, 1e-12);
+    EXPECT_THROW(translator.translate("10+atan2(1)"), EvaluatorError);
+    EXPECT_THROW(translator.translate("atan2(1,2,3)"), EvaluatorError);
+    EXPECT_THROW(translator.translate("sin(1,2)"), EvaluatorError);
+}
+
+TEST(FunctionTest, VariableArgumentCount) {
+    Translator translator;
+
+    EXPECT_DOUBLE_EQ(translator.translate("max(7)"), 7);
+    EXPECT_DOUBLE_EQ(translator.translate("max(1+2,-4,max(3,(2+3)),.5)"), 5);
+    EXPECT_DOUBLE_EQ(translator.translate("max(1,-2)"), 1);
+}
+
+TEST(FunctionTest, InvalidArgumentList) {
+    Translator translator;
+
+    for (const char* expression : {"1,2", "max((1,2))", "max(,1)", "max(1,)", "max(1,,2)", "max()", "max(+)"}) {
+        EXPECT_THROW(translator.translate(expression), SyntaxError) << expression;
+    }
+}

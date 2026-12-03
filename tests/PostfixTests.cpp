@@ -1,5 +1,20 @@
 #include <gtest/gtest.h>
+#include "LexicalAnalyzer.hpp"
 #include "PostfixConverter.hpp"
+
+TEST(PostfixConverterTests, NestedFunctionArgumentCounts) {
+    auto tokens = PostfixConverter::convert(LexicalAnalyzer::analyze("max(1+2,atan2(3,4),-5)"));
+
+    ASSERT_EQ(tokens.size(), 9);
+    EXPECT_EQ(tokens[2].type, Type::PLUS);
+    EXPECT_EQ(tokens[5].type, Type::FUNCTION);
+    EXPECT_EQ(tokens[5].lex, "atan2");
+    EXPECT_EQ(tokens[5].argCount, 2);
+    EXPECT_EQ(tokens[7].type, Type::UNARY_MINUS);
+    EXPECT_EQ(tokens[8].type, Type::FUNCTION);
+    EXPECT_EQ(tokens[8].lex, "max");
+    EXPECT_EQ(tokens[8].argCount, 3);
+}
 
 TEST(PostfixConverterTests, EmptyStackOnFirstOperator) {
     std::vector<Token> tokens = {

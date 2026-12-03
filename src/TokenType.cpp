@@ -1,4 +1,5 @@
 #include "TokenType.hpp"
+#include <algorithm>
 #include <unordered_map>
 #include <cmath>
 #include <functional>
@@ -17,16 +18,21 @@ namespace {
     };
 
     struct FuncInfo {
-        size_t argsCnt;
+        size_t minArgs;
+        std::optional<size_t> maxArgs;
         std::function<double(const std::vector<double>&)> operation;
     };
 
     std::unordered_map<std::string, FuncInfo> FunctionInfo = {
-        {"sin", {1, [](const std::vector<double>& args) { return std::sin(args[0]); }}},
-        {"cos", {1, [](const std::vector<double>& args) { return std::cos(args[0]); }}},
-        {"sqrt", {1, [](const std::vector<double>& args) { return std::sqrt(args[0]); }}},
-        {"exp", {1, [](const std::vector<double>& args) { return std::exp(args[0]); }}},
-        {"log", {1, [](const std::vector<double>& args) { return std::log(args[0]); }}}
+        {"sin", {1, 1, [](const std::vector<double>& args) { return std::sin(args[0]); }}},
+        {"cos", {1, 1, [](const std::vector<double>& args) { return std::cos(args[0]); }}},
+        {"sqrt", {1, 1, [](const std::vector<double>& args) { return std::sqrt(args[0]); }}},
+        {"exp", {1, 1, [](const std::vector<double>& args) { return std::exp(args[0]); }}},
+        {"log", {1, 1, [](const std::vector<double>& args) { return std::log(args[0]); }}},
+        {"atan2", {2, 2, [](const std::vector<double>& args) { return std::atan2(args[0], args[1]); }}},
+        {"max", {1, std::nullopt, [](const std::vector<double>& args) {
+            return *std::max_element(args.begin(), args.end());
+        }}}
     };
 }
 
@@ -73,13 +79,19 @@ FuncCalculator::FuncCalculator(const std::string& lex_) {
     auto it = FunctionInfo.find(lex_);
     if (it == FunctionInfo.end()) { FuncCalculator::InvalidFuncName = true; return; }
 
-    FuncCalculator::argsCnt = (it->second).argsCnt;
+    FuncCalculator::minArgs = (it->second).minArgs;
+    FuncCalculator::maxArgs = (it->second).maxArgs;
     FuncCalculator::lex = lex_;
     FuncCalculator::InvalidFuncName = false;
 }
 
+bool FuncCalculator::acceptsArgCount(size_t argCount) const {
+    return !InvalidFuncName && argCount >= minArgs && (!maxArgs || argCount <= *maxArgs);
+}
+
 double FuncCalculator::calculate(const std::vector<double>& args) {
     if (FuncCalculator::InvalidFuncName) throw std::runtime_error("invalid function name");
+    if (!acceptsArgCount(args.size())) throw std::runtime_error("invalid number of arguments");
 
     auto it = FunctionInfo.find(FuncCalculator::lex);
     if (it != FunctionInfo.end()) return (it->second).operation(args);

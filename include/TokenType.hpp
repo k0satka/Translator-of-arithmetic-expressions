@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdexcept>
+#include <optional>
 #include <vector>
 #include <string>
 
@@ -27,11 +28,14 @@ OperatorInfo getOperatorInfo(Type type);
 
 //функции и вычисление
 class FuncCalculator {
+    size_t minArgs = 0;
+    std::optional<size_t> maxArgs;
+
 public:
-    size_t argsCnt;
     std::string lex;
     bool InvalidFuncName;
 
     FuncCalculator(const std::string& lex_); //проверит есть ли функция по таблице и заполнит поля
+    bool acceptsArgCount(size_t argCount) const;
     double calculate(const std::vector<double>& args); //найдёт функцию по лексеме в таблице и посчитает результат
 };

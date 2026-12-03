@@ -21,6 +21,7 @@ bool shouldPopOperator(Type top, Type cur) {
 std::vector<Token> PostfixConverter::convert(const std::vector<Token>& tokens) {
     std::vector<Token> res;
     std::stack<Token> stack;
+    std::stack<size_t> argCounts; //для каждой открытой скобки, 0 для группировки
 
     size_t sz = tokens.size();
     bool expOperand = true; //флаг для возможности унарных операторов
@@ -45,22 +46,42 @@ std::vector<Token> PostfixConverter::convert(const std::vector<Token>& tokens) {
             break;
         }
 
-        case TokenClass::LEFTBRACKET: stack.push(tokens[i]); expOperand = true; break;
+        case TokenClass::LEFTBRACKET:
+            argCounts.push(!stack.empty() && stack.top().type == Type::FUNCTION ? 1 : 0);
+            stack.push(tokens[i]);
+            expOperand = true;
+            break;
         
-        case TokenClass::RIGHTBRACKET: 
-            while (true) {
-                if (stack.empty()) throw PostfixError("unexpected closing parenthesis", tokens[i].pos);
-                if (stack.top().type == Type::LEFTBRACKET) break;
+        case TokenClass::COMMA:
+        case TokenClass::RIGHTBRACKET: {
+            bool comma = tClass == TokenClass::COMMA;
+            if (comma && (argCounts.empty() || argCounts.top() == 0))
+                throw PostfixError("unexpected comma", tokens[i].pos);
+
+            while (!stack.empty() && stack.top().type != Type::LEFTBRACKET) {
                 res.push_back(stack.top());
                 stack.pop();
             }
+            if (stack.empty()) throw PostfixError("unexpected closing parenthesis", tokens[i].pos);
+            if (argCounts.top() != 0 && expOperand)
+                throw PostfixError("expected operand", tokens[i].pos);
+
+            if (comma) {
+                ++argCounts.top();
+                expOperand = true;
+                break;
+            }
+
             stack.pop();
-            if (!stack.empty() && stack.top().type == Type::FUNCTION) { //переносим функцию
+            if (argCounts.top() != 0) {
+                stack.top().argCount = argCounts.top();
                 res.push_back(stack.top());
                 stack.pop();
             }
+            argCounts.pop();
             expOperand = false;
             break;
+        }
 
         case TokenClass::OPERATOR: {
             Token op = tokens[i];

@@ -1,6 +1,18 @@
 #include <gtest/gtest.h>
 #include "LexicalAnalyzer.hpp"
 
+TEST(LexicalAnalyzerTest, CommaAfterArguments) {
+    auto tokens = LexicalAnalyzer::analyze("max(1,2.5,x,3)");
+
+    ASSERT_EQ(tokens.size(), 10);
+    EXPECT_EQ(tokens[3].type, Type::COMMA);
+    EXPECT_EQ(tokens[3].pos, 5);
+    EXPECT_EQ(tokens[5].type, Type::COMMA);
+    EXPECT_EQ(tokens[5].pos, 9);
+    EXPECT_EQ(tokens[7].type, Type::COMMA);
+    EXPECT_EQ(tokens[7].pos, 11);
+}
+
 TEST(LexicalAnalyzerTest, IntegerNumber) {
     auto tokens = LexicalAnalyzer::analyze("123");
 

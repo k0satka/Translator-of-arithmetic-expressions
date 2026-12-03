@@ -8,7 +8,12 @@ namespace {
 enum class State { EXP_OPERAND, EXP_OPERATOR, size }; 
 
 //возможные действия
-enum class Action { NONE, PUSH, POP, CHECK_STACK, SEND_ERROR, size };
+enum class Action { NONE, PUSH, POP, SEPARATE_ARGUMENT, CHECK_STACK, SEND_ERROR, size };
+
+struct Parenthesis {
+    Token token;
+    bool functionCall;
+};
 
 struct Cell {
     State nextState;
@@ -22,6 +27,7 @@ constexpr Cell table[static_cast<size_t>(State::size)][static_cast<size_t>(Token
         {State::EXP_OPERAND, Action::SEND_ERROR}, //operator
         {State::EXP_OPERATOR, Action::NONE}, //identifier
         {State::EXP_OPERATOR, Action::SEND_ERROR}, //function
+        {State::EXP_OPERAND, Action::SEND_ERROR}, //comma
         {State::EXP_OPERAND, Action::PUSH}, //leftbracket
         {State::EXP_OPERAND, Action::SEND_ERROR}, //rightbracket
         {State::EXP_OPERAND, Action::SEND_ERROR}, //end
@@ -31,6 +37,7 @@ constexpr Cell table[static_cast<size_t>(State::size)][static_cast<size_t>(Token
         {State::EXP_OPERAND, Action::NONE}, //operator
         {State::EXP_OPERATOR, Action::SEND_ERROR}, //identifier
         {State::EXP_OPERATOR, Action::SEND_ERROR}, //function
+        {State::EXP_OPERAND, Action::SEPARATE_ARGUMENT}, //comma
         {State::EXP_OPERATOR, Action::SEND_ERROR}, //leftbracket
         {State::EXP_OPERATOR, Action::POP}, //rightbracket
         {State::EXP_OPERATOR, Action::CHECK_STACK}, //end
@@ -41,7 +48,7 @@ constexpr Cell table[static_cast<size_t>(State::size)][static_cast<size_t>(Token
 void SyntaxAnalyzer::analyze(const std::vector<Token>& tokens) {
     State state = State::EXP_OPERAND; //начальное состояние
     TokenClass tClass; //тип символа
-    std::stack<Token> stack; //для проверки скобок
+    std::stack<Parenthesis> stack; //для проверки скобок
 
     size_t i = 0;
     size_t len = tokens.size();
@@ -57,19 +64,22 @@ void SyntaxAnalyzer::analyze(const std::vector<Token>& tokens) {
 
         //исключение из правил для функций. паттерн: name(
         if (i + 1 < len && state == State::EXP_OPERAND && tokens[i].type == Type::IDENTIFIER && tokens[i + 1].type == Type::LEFTBRACKET) {
-            stack.push(tokens[i+1]); //кладём скобку в стек
+            stack.push({tokens[i+1], true});
             i += 2;
             continue;
-            // TODO: обработать имя функции
         }
 
         Cell toDo = table[static_cast<size_t>(state)][static_cast<size_t>(tClass)];
 
         switch (toDo.action) {
             case Action::NONE: break;
-            case Action::PUSH: stack.push(tokens[i]); break;
+            case Action::PUSH: stack.push({tokens[i], false}); break;
             case Action::POP: if (stack.empty()) throw SyntaxError("unexpected closing parenthesis", tokens[i].pos); else stack.pop(); break;
-            case Action::CHECK_STACK: if (!stack.empty()) throw SyntaxError("unclosed opening parenthesis", stack.top().pos); break;
+            case Action::SEPARATE_ARGUMENT:
+                if (stack.empty() || !stack.top().functionCall)
+                    throw SyntaxError("unexpected comma", tokens[i].pos);
+                break;
+            case Action::CHECK_STACK: if (!stack.empty()) throw SyntaxError("unclosed opening parenthesis", stack.top().token.pos); break;
             case Action::SEND_ERROR: 
                 if (state == State::EXP_OPERAND) {
                     if (tokens.empty()) throw SyntaxError("expected operand", 0);

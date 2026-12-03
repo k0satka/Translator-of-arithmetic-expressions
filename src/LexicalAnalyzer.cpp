@@ -94,7 +94,7 @@ constexpr Cell table[static_cast<size_t>(State::size)][static_cast<size_t>(Symbo
     /*IDENTIFIER*/{
         { State::IDENTIFIER, Action::ADD_SIMB }, //digit
         { State::START, Action::SEND_ERROR }, //dot
-        { State::START, Action::SAVE_IDENTIFIER, false }, //dot
+        { State::START, Action::SAVE_IDENTIFIER, false }, //comma
         { State::START, Action::SAVE_IDENTIFIER, false }, //operator
         { State::IDENTIFIER, Action::ADD_SIMB }, //abc
         { State::START, Action::SAVE_IDENTIFIER, false }, //lBracket

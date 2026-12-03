@@ -66,10 +66,12 @@ double Evaluator::evaluate(const std::vector<Token>& tokens, std::unordered_map<
 
                 if (fcal.InvalidFuncName) throw EvaluatorError("invalid function name", tokens[i].pos);
 
-                if (stack.size() < fcal.argsCnt) throw EvaluatorError("not enough arguments", tokens[i].pos); //в стеке не хватает аргументов
+                size_t argCount = tokens[i].argCount;
+                if (!fcal.acceptsArgCount(argCount)) throw EvaluatorError("invalid number of arguments", tokens[i].pos);
+                if (stack.size() < argCount) throw EvaluatorError("not enough arguments", tokens[i].pos);
 
-                std::vector<double> args(fcal.argsCnt, 0);
-                for (size_t i = fcal.argsCnt; i > 0; i--) {
+                std::vector<double> args(argCount);
+                for (size_t i = argCount; i > 0; i--) {
                     args[i-1] = resolveValue(stack.top(), variables);
                     stack.pop();
                 }
