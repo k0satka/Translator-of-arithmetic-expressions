@@ -48,6 +48,8 @@ TokenClass classify(Type t) {
 
         case Type::FUNCTION: return TokenClass::FUNCTION;
 
+        case Type::COMMA: return TokenClass::COMMA;
+
         case Type::LEFTBRACKET: return TokenClass::LEFTBRACKET;
         case Type::RIGHTBRACKET: return TokenClass::RIGHTBRACKET;
 

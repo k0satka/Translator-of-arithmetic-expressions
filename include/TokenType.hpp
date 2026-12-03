@@ -5,11 +5,11 @@
 #include <string>
 
 //типы токенов
-enum class Type { PLUS, MINUS, MULTIPLY, DIVIDE, POW, UNARY_PLUS, UNARY_MINUS, ASSIGN, INT, DOUBLE, IDENTIFIER, FUNCTION, LEFTBRACKET, RIGHTBRACKET, size };
+enum class Type { PLUS, MINUS, MULTIPLY, DIVIDE, POW, UNARY_PLUS, UNARY_MINUS, ASSIGN, INT, DOUBLE, COMMA, IDENTIFIER, FUNCTION, LEFTBRACKET, RIGHTBRACKET, size };
 constexpr size_t OpCount = 8; //кол-во операторов
 
 //классификации токенов
-enum class TokenClass { NUMBER, OPERATOR, IDENTIFIER, FUNCTION, LEFTBRACKET, RIGHTBRACKET, END, size };
+enum class TokenClass { NUMBER, OPERATOR, IDENTIFIER, FUNCTION, COMMA, LEFTBRACKET, RIGHTBRACKET, END, size };
 TokenClass classify(Type type);
 
 //информация об операторе

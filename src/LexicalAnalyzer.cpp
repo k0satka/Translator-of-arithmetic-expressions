@@ -5,10 +5,11 @@ namespace {
 enum class State { START, INT, DOT, RPART, IDENTIFIER, size }; 
 
 //КЛАССИФИКАЦИЯ СИМВОЛОВ (символ -> группа), потому что смысл некоторых символов для лекс. анализа одинаковый
-enum class SymbolClass { DIGIT, DOT, OPERATOR, ABC, LEFTBRACKET, RIGHTBRACKET, SPACE, END, INVALID, size };
+enum class SymbolClass { DIGIT, DOT, COMMA, OPERATOR, ABC, LEFTBRACKET, RIGHTBRACKET, SPACE, END, INVALID, size };
 SymbolClass classifyCh(char a) {
     if (a >= '0' && a <= '9') return SymbolClass::DIGIT;
     else if (a == '.') return SymbolClass::DOT;
+    else if (a == ',') return SymbolClass::COMMA;
     else if (a == '+' || a == '-' || a == '*' || a == '/' || a == '^' || a == '=') return SymbolClass::OPERATOR;
     else if ((a >= 'a' && a <= 'z') || (a >= 'A' && a <= 'Z') || a == '_') return SymbolClass::ABC;
     else if (a == '(') return SymbolClass::LEFTBRACKET;
@@ -18,7 +19,7 @@ SymbolClass classifyCh(char a) {
 }
 
 //возможные действия
-enum class Action { NONE, START_LEXEM, ADD_SIMB, SAVE_INT, SAVE_DOUBLE, SAVE_OPERATOR_BRACKET, SAVE_IDENTIFIER, SEND_ERROR, size };
+enum class Action { NONE, START_LEXEM, ADD_SIMB, SAVE_INT, SAVE_DOUBLE, SAVE_OPERATOR_BRACKET, SAVE_IDENTIFIER, SAVE_COMMA, SEND_ERROR, size };
 //нужна вспомогательная функ потому что теряем информацию о символе разбивая их на типы, не понятно какой тип указывать при сохранении токена действием SAVE_OPERATOR_BRACKET
 Type getTokenType(char a){
     switch (a) {
@@ -32,7 +33,7 @@ Type getTokenType(char a){
     case ')': return Type::RIGHTBRACKET;
     default: throw std::invalid_argument("processed only +-*/^()");
     }
-}   
+}
 
 struct Cell {
     State nextState;
@@ -45,6 +46,7 @@ constexpr Cell table[static_cast<size_t>(State::size)][static_cast<size_t>(Symbo
     /*START*/{
         { State::INT, Action::START_LEXEM }, //digit
         { State::DOT, Action::START_LEXEM }, //dot
+        { State::START, Action::SAVE_COMMA }, //comma
         { State::START, Action::SAVE_OPERATOR_BRACKET }, //operator
         { State::IDENTIFIER, Action::START_LEXEM }, //abc
         { State::START, Action::SAVE_OPERATOR_BRACKET }, //lBracket
@@ -56,6 +58,7 @@ constexpr Cell table[static_cast<size_t>(State::size)][static_cast<size_t>(Symbo
     /*INT*/{
         { State::INT, Action::ADD_SIMB }, //digit
         { State::RPART, Action::ADD_SIMB }, //dot
+        { State::START, Action::SAVE_INT, false }, //comma
         { State::START, Action::SAVE_INT, false }, //operator. для двойной обработки consume = false
         { State::START, Action::SEND_ERROR }, //abc
         { State::START, Action::SAVE_INT, false }, //lBracket
@@ -67,6 +70,7 @@ constexpr Cell table[static_cast<size_t>(State::size)][static_cast<size_t>(Symbo
     /*DOT*/{
         { State::RPART, Action::ADD_SIMB }, //digit
         { State::START, Action::SEND_ERROR }, //dot
+        { State::START, Action::SEND_ERROR }, //comma
         { State::START, Action::SEND_ERROR }, //operator
         { State::START, Action::SEND_ERROR }, //abc
         { State::START, Action::SEND_ERROR }, //lBracket
@@ -78,6 +82,7 @@ constexpr Cell table[static_cast<size_t>(State::size)][static_cast<size_t>(Symbo
     /*RPART*/{
         { State::RPART, Action::ADD_SIMB }, //digit
         { State::START, Action::SAVE_DOUBLE, false }, //dot
+        { State::START, Action::SAVE_DOUBLE, false }, //comma
         { State::START, Action::SAVE_DOUBLE, false }, //operator
         { State::START, Action::SEND_ERROR }, //abc
         { State::START, Action::SAVE_DOUBLE, false }, //lBracket
@@ -89,6 +94,7 @@ constexpr Cell table[static_cast<size_t>(State::size)][static_cast<size_t>(Symbo
     /*IDENTIFIER*/{
         { State::IDENTIFIER, Action::ADD_SIMB }, //digit
         { State::START, Action::SEND_ERROR }, //dot
+        { State::START, Action::SAVE_IDENTIFIER, false }, //dot
         { State::START, Action::SAVE_IDENTIFIER, false }, //operator
         { State::IDENTIFIER, Action::ADD_SIMB }, //abc
         { State::START, Action::SAVE_IDENTIFIER, false }, //lBracket
@@ -99,7 +105,6 @@ constexpr Cell table[static_cast<size_t>(State::size)][static_cast<size_t>(Symbo
     }
 };
 }
-
 
 //конечный автомат
 std::vector<Token> LexicalAnalyzer::analyze(const std::string& str) {
@@ -130,6 +135,7 @@ std::vector<Token> LexicalAnalyzer::analyze(const std::string& str) {
         case Action::SAVE_DOUBLE: res.emplace_back(Type::DOUBLE, lexem, pos); break;
         case Action::SAVE_OPERATOR_BRACKET: res.emplace_back(getTokenType(ch), std::string(1, ch), i); break;
         case Action::SAVE_IDENTIFIER: res.emplace_back(Type::IDENTIFIER, lexem, pos); break;
+        case Action::SAVE_COMMA: res.emplace_back(Type::COMMA, std::string(1, ch), i); break;
         case Action::SEND_ERROR: {
             if (sClass == SymbolClass::INVALID) throw LexicalError("invalid character", i);
             else if (state == State::DOT) throw LexicalError("expected digit", pos);
